@@ -1,8 +1,17 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { EventModule } from './events/event.module.js';
+import { MongooseModule } from '@nestjs/mongoose';
+import { ConfigModule } from '@nestjs/config';
+
 @Module({
-  imports: [],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true}),
+    MongooseModule.forRoot(process.env.MONGODBURI!),
+    EventModule
+  ],
+
   controllers: [AppController],
   providers: [AppService],
 })
