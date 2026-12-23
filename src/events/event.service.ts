@@ -2,6 +2,7 @@ import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Event, EventDocument } from './event.schema.js';
 import { Model } from 'mongoose';
+import { ReturnPagination } from '../utils/interfaces/ReturnPagination.js';
 
 @Injectable()
 export class EventService {
@@ -9,9 +10,18 @@ export class EventService {
     @InjectModel(Event.name)
     private readonly eventModel: Model<EventDocument>,
   ) {}
-  async getEvents(): Promise<EventDocument[]> {
-    const events = await this.eventModel.find();
-    return events;
+  async getEvents({ page = 1, limit = 10 }: { page: number, limit: number }): Promise<{events: EventDocument[]; pagination: ReturnPagination}> {
+
+    const events = await this.eventModel.find().skip((page - 1) * limit).limit(limit);
+
+    const pagination = {
+      page,
+      limit,
+      total: events.length,
+      totalPages: Math.ceil(events.length / limit)
+    }
+
+    return {events, pagination};
   }
   async getEvent(eventId: string): Promise<EventDocument> {
     const event = await this.eventModel.findById(eventId);
