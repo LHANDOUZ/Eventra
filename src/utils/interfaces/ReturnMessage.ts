@@ -3,9 +3,9 @@ export interface ReturnMessage<T = unknown> {
   success: boolean;
   data?: T[] | T;
   pagination?: {
-    page: number,
-    limit: number,
-    total: number,
-    totalPages: number
-  }
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
