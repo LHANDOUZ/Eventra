@@ -4,12 +4,14 @@ import { AppService } from './app.service.js';
 import { EventModule } from './events/event.module.js';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ConfigModule } from '@nestjs/config';
+import { ReservationsModule } from './reservations/reservation.module.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     MongooseModule.forRoot(process.env.MONGODBURI!),
     EventModule,
+    ReservationsModule,
   ],
 
   controllers: [AppController],
