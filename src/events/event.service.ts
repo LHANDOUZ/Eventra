@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Event, EventDocument } from './event.schema.js';
 import { Model } from 'mongoose';
 import { ReturnPagination } from '../utils/interfaces/ReturnPagination.js';
+import { FindEventQueryDto } from './dto/find-event-query.dto.js';
 
 @Injectable()
 export class EventService {
@@ -10,18 +11,38 @@ export class EventService {
     @InjectModel(Event.name)
     private readonly eventModel: Model<EventDocument>,
   ) {}
-  async getEvents({ page = 1, limit = 10 }: { page: number, limit: number }): Promise<{events: EventDocument[]; pagination: ReturnPagination}> {
+  async getEvents({
+    page = 1,
+    limit = 10,
+    search = '',
+    startsAt,
+    endsAt,
+  }: FindEventQueryDto): Promise<{
+    events: EventDocument[];
+    pagination: ReturnPagination;
+  }> {
+    const startDate = startsAt ? new Date(startsAt) : undefined;
+    const endDate = endsAt ? new Date(endsAt) : undefined;
 
-    const events = await this.eventModel.find().skip((page - 1) * limit).limit(limit);
+    const filter = {
+      ...(search !== '' ? { name: { $regex: search, $options: 'i' } } : {}),
+      ...(startDate ? { startsAt: { $gte: startDate } } : {}),
+      ...(endDate ? { endsAt: { $lte: endDate } } : {}),
+    };
+
+    const events = await this.eventModel
+      .find(filter)
+      .skip((page - 1) * limit)
+      .limit(limit);
 
     const pagination = {
       page,
       limit,
       total: events.length,
-      totalPages: Math.ceil(events.length / limit)
-    }
+      totalPages: Math.ceil(events.length / limit),
+    };
 
-    return {events, pagination};
+    return { events, pagination };
   }
   async getEvent(eventId: string): Promise<EventDocument> {
     const event = await this.eventModel.findById(eventId);

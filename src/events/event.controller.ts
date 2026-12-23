@@ -13,22 +13,24 @@ import { EventDocument } from './event.schema.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ReturnMessage } from '../utils/interfaces/ReturnMessage.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
+import { FindEventQueryDto } from './dto/find-event-query.dto.js';
 @Controller('events')
 export class EventController {
   constructor(private readonly eventService: EventService) {}
 
   @Get()
   async getEvents(
-    @Query('page') page : number,
-    @Query('limit') limit : number
+    @Query() query: FindEventQueryDto,
   ): Promise<ReturnMessage<EventDocument[]>> {
-    const {events, pagination} = await this.eventService.getEvents({ page, limit });
+    console.log('query', query);
+
+    const { events, pagination } = await this.eventService.getEvents(query);
 
     return {
       success: true,
       message: 'Events fetched successfully',
       data: events,
-      pagination
+      pagination,
     };
   }
 
