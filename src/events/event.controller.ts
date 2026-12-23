@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { EventService } from './event.service.js';
 import { EventDocument } from './event.schema.js';
@@ -17,13 +18,17 @@ export class EventController {
   constructor(private readonly eventService: EventService) {}
 
   @Get()
-  async getEvents(): Promise<ReturnMessage<EventDocument[]>> {
-    const events = await this.eventService.getEvents();
+  async getEvents(
+    @Query('page') page : number,
+    @Query('limit') limit : number
+  ): Promise<ReturnMessage<EventDocument[]>> {
+    const {events, pagination} = await this.eventService.getEvents({ page, limit });
 
     return {
       success: true,
       message: 'Events fetched successfully',
       data: events,
+      pagination
     };
   }
 
