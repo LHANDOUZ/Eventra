@@ -1,9 +1,19 @@
 import { Model } from 'mongoose';
-import { Reservation, ReservationDocument } from './reservation.schema.js';
+import {
+  Reservation,
+  ReservationDocument,
+  ReservationStatus,
+} from './reservation.schema.js';
 import { InjectModel } from '@nestjs/mongoose';
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Param,
+  Patch,
+} from '@nestjs/common';
 import { CreateReservationDto } from './dto/create-reservation.dto.js';
-import { EventDocument, TicketCategory } from '../events/event.schema.js';
+import { EventDocument } from '../events/event.schema.js';
 
 @Injectable()
 export class ReservationService {
@@ -83,7 +93,71 @@ export class ReservationService {
     } catch (error) {
       await session.abortTransaction();
 
-      throw new HttpException('Transaction faild', HttpStatus.CONFLICT);
+      throw new HttpException('Transaction failed', HttpStatus.CONFLICT);
+    } finally {
+      await session.endSession();
+    }
+
+    return reservation;
+  }
+
+  @Patch(':id')
+  async cancelReservation(
+    @Param() reservationId: string,
+  ): Promise<ReservationDocument> {
+    const reservation = await this.reservationModel.findById(reservationId);
+
+    if (!reservation) {
+      throw new HttpException('Reservation not found', HttpStatus.NOT_FOUND);
+    }
+
+    const event = await this.eventModel.findById(reservation.event);
+
+    if (!event) {
+      throw new HttpException('Event not found', HttpStatus.NOT_FOUND);
+    }
+
+    const ticketCategory = event.ticketCategories.find(
+      (ticket) =>
+        ticket._id.toString() === reservation.ticketCategory.toString(),
+    );
+
+    if (!ticketCategory) {
+      throw new HttpException(
+        'Ticket category not found',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const session = await this.eventModel.db.startSession();
+
+    try {
+      session.startTransaction();
+
+      await this.eventModel.findOneAndUpdate(
+        {
+          _id: reservation.event,
+          ticketCategories: {
+            $elemMatch: {
+              _id: ticketCategory._id,
+            },
+          },
+        },
+        {
+          $inc: {
+            'ticketCategories.$.availableStock': +reservation.quantity,
+          },
+        },
+      );
+
+      reservation.status = ReservationStatus.CANCELLED;
+
+      await reservation.save();
+
+      await session.commitTransaction();
+    } catch (error) {
+      await session.abortTransaction();
+      throw new HttpException('Tranaction failed', HttpStatus.CONFLICT);
     } finally {
       await session.endSession();
     }
