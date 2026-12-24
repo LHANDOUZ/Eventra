@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ReservationService } from './reservation.service.js';
 import { ReturnMessage } from '../utils/interfaces/ReturnMessage.js';
 import { ReservationDocument } from './reservation.schema.js';
@@ -17,6 +17,19 @@ export class ReservationController {
       message: 'Reservations fetched successfully',
       data: reservations,
     };
+  }
+
+  @Get(":id")
+
+  async getReservation(@Param("id") reservationId : string): Promise<ReturnMessage<ReservationDocument>> {
+
+    const reservation = await this.reservationService.getReservation(reservationId)
+
+    return {
+      success: true,
+      message: "Reservation fetchd successfully",
+      data: reservation
+    }
   }
 
   @Post()
