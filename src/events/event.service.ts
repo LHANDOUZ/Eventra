@@ -4,6 +4,8 @@ import { Event, EventDocument } from './event.schema.js';
 import { Model } from 'mongoose';
 import { ReturnPagination } from '../utils/interfaces/ReturnPagination.js';
 import { FindEventQueryDto } from './dto/find-event-query.dto.js';
+import { CreateEventDto } from './dto/create-event.dto.js';
+import { UpdateEventDto } from './dto/update-event.dto.js';
 
 @Injectable()
 export class EventService {
@@ -53,11 +55,14 @@ export class EventService {
 
     return event;
   }
-  async createEvent(data: any): Promise<EventDocument> {
+  async createEvent(data: CreateEventDto): Promise<EventDocument> {
     const event = await this.eventModel.create(data);
     return event;
   }
-  async updateEvent(eventId: string, data: any): Promise<EventDocument> {
+  async updateEvent(
+    eventId: string,
+    data: UpdateEventDto,
+  ): Promise<EventDocument> {
     const event = await this.eventModel.findById(eventId);
 
     if (!event) {

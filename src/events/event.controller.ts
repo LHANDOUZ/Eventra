@@ -22,8 +22,6 @@ export class EventController {
   async getEvents(
     @Query() query: FindEventQueryDto,
   ): Promise<ReturnMessage<EventDocument[]>> {
-    console.log('query', query);
-
     const { events, pagination } = await this.eventService.getEvents(query);
 
     return {
