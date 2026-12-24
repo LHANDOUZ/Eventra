@@ -20,6 +20,16 @@ export class ReservationService {
     return reservations;
   }
 
+  async getReservation(reservationId: string): Promise<ReservationDocument> {
+    const reservation = await this.reservationModel.findById(reservationId);
+
+    if (!reservation) {
+      throw new HttpException('Reservation not found', HttpStatus.NOT_FOUND);
+    }
+
+    return reservation;
+  }
+
   async createReservation(
     data: CreateReservationDto,
   ): Promise<ReservationDocument> {
@@ -40,15 +50,16 @@ export class ReservationService {
       );
     }
 
-    if (ticketCategory.availableStock === 0) {
+    if (ticketCategory.availableStock <= 0) {
       throw new HttpException('Ticket are sold out', HttpStatus.CONFLICT);
     }
 
     const session = await this.eventModel.db.startSession();
 
-    let reservation = null
+    let reservation = null;
 
     try {
+      session.startTransaction();
       await this.eventModel.findOneAndUpdate(
         {
           _id: data.event,
@@ -67,12 +78,15 @@ export class ReservationService {
       );
 
       reservation = await this.reservationModel.create(data);
-      
+
+      await session.commitTransaction();
+    } catch (error) {
+      await session.abortTransaction();
+
+      throw new HttpException('Transaction faild', HttpStatus.CONFLICT);
     } finally {
       await session.endSession();
     }
-
-    
 
     return reservation;
   }
