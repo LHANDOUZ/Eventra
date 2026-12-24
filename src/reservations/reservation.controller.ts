@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { ReservationService } from './reservation.service.js';
 import { ReturnMessage } from '../utils/interfaces/ReturnMessage.js';
 import { ReservationDocument } from './reservation.schema.js';
@@ -19,17 +19,18 @@ export class ReservationController {
     };
   }
 
-  @Get(":id")
-
-  async getReservation(@Param("id") reservationId : string): Promise<ReturnMessage<ReservationDocument>> {
-
-    const reservation = await this.reservationService.getReservation(reservationId)
+  @Get(':id')
+  async getReservation(
+    @Param('id') reservationId: string,
+  ): Promise<ReturnMessage<ReservationDocument>> {
+    const reservation =
+      await this.reservationService.getReservation(reservationId);
 
     return {
       success: true,
-      message: "Reservation fetchd successfully",
-      data: reservation
-    }
+      message: 'Reservation fetchd successfully',
+      data: reservation,
+    };
   }
 
   @Post()
@@ -41,6 +42,20 @@ export class ReservationController {
     return {
       success: true,
       message: 'Reservations fetched successfully',
+      data: reservation,
+    };
+  }
+
+  @Patch(':id/cancel')
+  async cancelReservation(
+    @Param('id') reservationId: string,
+  ): Promise<ReturnMessage<ReservationDocument>> {
+    const reservation =
+      await this.reservationService.cancelReservation(reservationId);
+
+    return {
+      success: true,
+      message: 'Reservation Cancelled successfully',
       data: reservation,
     };
   }
