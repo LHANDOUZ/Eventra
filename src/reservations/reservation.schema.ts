@@ -23,6 +23,9 @@ export class Reservation {
     default: ReservationStatus.CONFIRMED,
   })
   status: ReservationStatus;
+
+  @Prop()
+  cancelledAt?: Date;
 }
 
 export type ReservationDocument = HydratedDocument<Reservation>;
