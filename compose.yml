@@ -1,0 +1,28 @@
+services:
+
+  mongodb:
+    image: mongo:7.0
+    container_name: eventra-mongodb
+    restart: unless-stopped
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ADMIN_USERNAME}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ADMIN_PASSWORD}
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+  backend:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    container_name: eventra-backend
+    ports:
+      - "127.0.0.1:${PORT}:${PORT}"
+    env_file:
+      - ./.docker.env
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+
+volumes:
+  mongodb_data:

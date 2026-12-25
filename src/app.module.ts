@@ -9,7 +9,7 @@ import { ReservationsModule } from './reservations/reservation.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    MongooseModule.forRoot(process.env.MONGODBURI!),
+    MongooseModule.forRoot(process.env.MONGODB_URI!),
     EventModule,
     ReservationsModule,
   ],
