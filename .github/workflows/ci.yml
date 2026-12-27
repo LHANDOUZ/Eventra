@@ -40,7 +40,7 @@ jobs:
           uses: docker/metadata-action@v5
           with:
             images: lhandouz/eventra
-            tags:
+            tags: |
               type=raw,value=latest
               type=sha,format=long
       # 8. Build and push Docker image
