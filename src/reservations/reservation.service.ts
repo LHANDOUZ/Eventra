@@ -13,7 +13,7 @@ import {
   Patch,
 } from '@nestjs/common';
 import { CreateReservationDto } from './dto/create-reservation.dto.js';
-import { EventDocument } from '../events/event.schema.js';
+import { Event, EventDocument } from '../events/event.schema.js';
 
 @Injectable()
 export class ReservationService {
@@ -60,7 +60,7 @@ export class ReservationService {
       );
     }
 
-    if (ticketCategory.availableStock <= 0) {
+    if (ticketCategory.availableStock < data.quantity) {
       throw new HttpException('Ticket are sold out', HttpStatus.CONFLICT);
     }
 
@@ -70,13 +70,13 @@ export class ReservationService {
 
     try {
       session.startTransaction();
-      await this.eventModel.findOneAndUpdate(
+      const updated = await this.eventModel.findOneAndUpdate(
         {
           _id: data.event,
           ticketCategories: {
             $elemMatch: {
               _id: ticketCategory._id,
-              availableStock: { $gte: 1 },
+              availableStock: { $gte: data.quantity },
             },
           },
         },
@@ -85,12 +85,17 @@ export class ReservationService {
             'ticketCategories.$.availableStock': -data.quantity,
           },
         },
+        { session, new: true },
       );
 
-      reservation = await this.reservationModel.create(data);
+      if (!updated) {
+        throw new Error('Insufficient stock');
+      }
+
+      [reservation] = await this.reservationModel.create([data], { session });
 
       await session.commitTransaction();
-    } catch (error) {
+    } catch {
       await session.abortTransaction();
 
       throw new HttpException('Transaction failed', HttpStatus.CONFLICT);
@@ -155,7 +160,7 @@ export class ReservationService {
       await reservation.save();
 
       await session.commitTransaction();
-    } catch (error) {
+    } catch {
       await session.abortTransaction();
       throw new HttpException('Tranaction failed', HttpStatus.CONFLICT);
     } finally {

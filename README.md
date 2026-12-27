@@ -101,9 +101,14 @@ The application currently defines event and reservation documents. It has no app
 ```bash
 npm test
 npm run test:e2e
+npm run lint
 npm run build
 ```
 
 ## Current implementation notes
 
-The event list service currently filters search by `name` although the schema uses `title`, and calculates pagination totals from the returned page. Reservation operations start a MongoDB transaction, but the queries and writes do not pass the session. Stock checks and repeated cancellation also need further work before relying on inventory totals.
+Pagination totals currently come from the returned page. Reservation creation uses a transaction and checks the requested quantity. Cancellation still needs transaction session handling and protection against repeated cancellation before relying on inventory totals.
+
+## Tests
+
+Jest runs the TypeScript tests after compilation. The unit tests mock Mongoose models. Supertest exercises the event controller with a mocked model and does not require MongoDB. Run `npm test` for all tests or `npm run test:e2e` for the HTTP tests only.

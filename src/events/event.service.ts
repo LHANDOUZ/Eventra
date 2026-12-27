@@ -27,7 +27,7 @@ export class EventService {
     const endDate = endsAt ? new Date(endsAt) : undefined;
 
     const filter = {
-      ...(search !== '' ? { name: { $regex: search, $options: 'i' } } : {}),
+      ...(search !== '' ? { title: { $regex: search, $options: 'i' } } : {}),
       ...(startDate ? { startsAt: { $gte: startDate } } : {}),
       ...(endDate ? { endsAt: { $lte: endDate } } : {}),
     };
