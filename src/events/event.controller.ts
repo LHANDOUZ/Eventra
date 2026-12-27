@@ -8,6 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { ObjectIdPipe } from '../common/pipes/object-id.pipe.js';
 import { EventService } from './event.service.js';
 import { EventDocument } from './event.schema.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
@@ -34,7 +35,7 @@ export class EventController {
 
   @Get(':id')
   async getEvent(
-    @Param('id') eventId: string,
+    @Param('id', ObjectIdPipe) eventId: string,
   ): Promise<ReturnMessage<EventDocument>> {
     const event = await this.eventService.getEvent(eventId);
 
@@ -60,7 +61,7 @@ export class EventController {
 
   @Patch(':id')
   async updateEvent(
-    @Param('id') eventId: string,
+    @Param('id', ObjectIdPipe) eventId: string,
     @Body() data: UpdateEventDto,
   ): Promise<ReturnMessage<EventDocument>> {
     const event = await this.eventService.updateEvent(eventId, data);
@@ -72,7 +73,7 @@ export class EventController {
     };
   }
   @Delete(':id')
-  async deleteEvent(@Param('id') eventId: string): Promise<ReturnMessage> {
+  async deleteEvent(@Param('id', ObjectIdPipe) eventId: string): Promise<ReturnMessage> {
     await this.eventService.deleteEvent(eventId);
 
     return {
