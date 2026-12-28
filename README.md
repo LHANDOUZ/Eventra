@@ -112,3 +112,5 @@ Pagination totals currently come from the returned page. Reservation creation us
 ## Tests
 
 Jest runs the TypeScript tests after compilation. The unit tests mock Mongoose models. Supertest exercises the event controller with a mocked model and does not require MongoDB. Run `npm test` for all tests or `npm run test:e2e` for the HTTP tests only.
+
+
