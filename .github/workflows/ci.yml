@@ -1,4 +1,4 @@
-name: Eventra CI/CD
+name: Eventra CI
 
 on:
   push:
