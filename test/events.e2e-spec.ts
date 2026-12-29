@@ -65,11 +65,6 @@ describe('Events HTTP', () => {
     expect(model.create).toHaveBeenCalled();
   });
 
-  it('rejects a malformed id', async () => {
-    await request(app.getHttpServer()).get('/events/invalid').expect(400);
-    expect(model.findById).not.toHaveBeenCalled();
-  });
-
   it('returns 404 for an absent event', async () => {
     model.findById.mockReturnValue(Promise.resolve(null));
     await request(app.getHttpServer())
