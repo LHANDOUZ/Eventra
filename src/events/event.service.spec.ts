@@ -26,6 +26,7 @@ describe('EventService', () => {
   });
 
   it('creates an event', async () => {
+    const userId = '507f1f77bcf86cd799439013';
     const data = {
       title: 'Concert',
       description: 'Live music',
@@ -34,12 +35,12 @@ describe('EventService', () => {
       endsAt: '2027-01-01T12:00:00Z',
       ticketCategories: [],
     };
-    const event = { ...data, _id: 'event-id' };
+    const event = { ...data, user: userId, _id: 'event-id' };
     model.create.mockReturnValue(Promise.resolve(event));
 
-    const result = await service.createEvent(data);
+    const result = await service.createEvent(data, userId);
 
-    expect(model.create).toHaveBeenCalledWith(data);
+    expect(model.create).toHaveBeenCalledWith({ ...data, user: userId });
     expect(result).toEqual(event);
   });
 

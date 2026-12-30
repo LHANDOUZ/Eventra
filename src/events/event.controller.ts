@@ -7,6 +7,8 @@ import {
   Patch,
   Post,
   Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import { EventService } from './event.service.js';
 import { EventDocument } from './event.schema.js';
@@ -14,6 +16,10 @@ import { CreateEventDto } from './dto/create-event.dto.js';
 import { ReturnMessage } from '../utils/interfaces/ReturnMessage.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { FindEventQueryDto } from './dto/find-event-query.dto.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import type { AuthenticatedRequest } from '../utils/types/AuthenticatedRequest.js';
+
+@UseGuards(JwtAuthGuard)
 @Controller('events')
 export class EventController {
   constructor(private readonly eventService: EventService) {}
@@ -48,8 +54,10 @@ export class EventController {
   @Post()
   async createEvent(
     @Body() data: CreateEventDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<ReturnMessage<EventDocument>> {
-    const event = await this.eventService.createEvent(data);
+    console.log(req.user);
+    const event = await this.eventService.createEvent(data, req.user.id);
 
     return {
       success: true,

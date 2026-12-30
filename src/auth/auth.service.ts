@@ -52,7 +52,7 @@ export class AuthService {
   }
 
   async loginUser(data: LoginUserDto): Promise<{
-    user: Omit<User, "passwordHash">;
+    user: Omit<User, 'passwordHash'>;
     token: string;
   }> {
     const user = await this.userModel.findOne({ email: data.email });
@@ -60,7 +60,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const {passwordHash, ...cleanUser} = user.toObject()
+    const { passwordHash, ...cleanUser } = user.toObject();
 
     const token = await this.jwtService.signAsync({
       sub: user._id.toString(),
