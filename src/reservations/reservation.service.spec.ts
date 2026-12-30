@@ -12,6 +12,7 @@ describe('ReservationService', () => {
     ticketCategory: '507f1f77bcf86cd799439012',
     quantity: 2,
   };
+  const userId = '507f1f77bcf86cd799439013';
   const session = {
     startTransaction: jest.fn(),
     commitTransaction: jest.fn(),
@@ -23,7 +24,11 @@ describe('ReservationService', () => {
     findOneAndUpdate: jest.fn(),
     db: { startSession: jest.fn().mockReturnValue(Promise.resolve(session)) },
   };
-  const reservationModel = { create: jest.fn() };
+  const reservationModel = {
+    create: jest.fn(),
+    find: jest.fn(),
+    findOne: jest.fn(),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -49,13 +54,16 @@ describe('ReservationService', () => {
 
   it('creates a valid reservation', async () => {
     mockEvent(5);
-    const reservation = { ...data, status: 'confirmed' };
+    const reservation = { ...data, user: userId, status: 'confirmed' };
     eventModel.findOneAndUpdate.mockReturnValue(Promise.resolve({}));
     reservationModel.create.mockReturnValue(Promise.resolve([reservation]));
 
-    const result = await service.createReservation(data);
+    const result = await service.createReservation(data, userId);
 
-    expect(reservationModel.create).toHaveBeenCalledWith([data], { session });
+    expect(reservationModel.create).toHaveBeenCalledWith(
+      [{ ...data, user: userId }],
+      { session },
+    );
     expect(session.commitTransaction).toHaveBeenCalled();
     expect(session.endSession).toHaveBeenCalled();
     expect(result).toEqual(reservation);
@@ -66,7 +74,7 @@ describe('ReservationService', () => {
     eventModel.findOneAndUpdate.mockReturnValue(Promise.resolve({}));
     reservationModel.create.mockReturnValue(Promise.resolve([data]));
 
-    await service.createReservation(data);
+    await service.createReservation(data, userId);
 
     expect(eventModel.findOneAndUpdate).toHaveBeenCalledWith(
       {
@@ -83,9 +91,9 @@ describe('ReservationService', () => {
   it('rejects insufficient stock', async () => {
     mockEvent(1);
 
-    await expect(service.createReservation(data)).rejects.toMatchObject({
-      status: 409,
-    });
+    await expect(service.createReservation(data, userId)).rejects.toMatchObject(
+      { status: 409 },
+    );
     expect(reservationModel.create).not.toHaveBeenCalled();
     expect(eventModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
@@ -94,10 +102,45 @@ describe('ReservationService', () => {
     mockEvent(5);
     eventModel.findOneAndUpdate.mockReturnValue(Promise.resolve(null));
 
-    await expect(service.createReservation(data)).rejects.toMatchObject({
-      status: 409,
-    });
+    await expect(service.createReservation(data, userId)).rejects.toMatchObject(
+      { status: 409 },
+    );
     expect(session.abortTransaction).toHaveBeenCalled();
     expect(reservationModel.create).not.toHaveBeenCalled();
+  });
+
+  it('only lists the current user reservations', async () => {
+    reservationModel.find.mockReturnValue(Promise.resolve([]));
+
+    await service.getReservations(userId);
+
+    expect(reservationModel.find).toHaveBeenCalledWith({ user: userId });
+  });
+
+  it('does not return another user reservation by ID', async () => {
+    reservationModel.findOne.mockReturnValue(Promise.resolve(null));
+
+    await expect(
+      service.getReservation(data.event, userId),
+    ).rejects.toMatchObject({ status: 404 });
+
+    expect(reservationModel.findOne).toHaveBeenCalledWith({
+      _id: data.event,
+      user: userId,
+    });
+  });
+
+  it('does not allow cancelling another user reservation', async () => {
+    reservationModel.findOne.mockReturnValue(Promise.resolve(null));
+
+    await expect(
+      service.cancelReservation(data.event, userId),
+    ).rejects.toMatchObject({ status: 404 });
+
+    expect(reservationModel.findOne).toHaveBeenCalledWith({
+      _id: data.event,
+      user: userId,
+    });
+    expect(session.startTransaction).not.toHaveBeenCalled();
   });
 });

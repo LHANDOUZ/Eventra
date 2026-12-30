@@ -42,6 +42,9 @@ export class Event {
 
   @Prop({ type: [TicketCategorySchema], default: [] })
   ticketCategories: TicketCategory[];
+
+  @Prop({ required: true })
+  user: string;
 }
 
 export const EventSchema = SchemaFactory.createForClass(Event);

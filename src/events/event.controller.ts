@@ -7,14 +7,19 @@ import {
   Patch,
   Post,
   Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
-import { ObjectIdPipe } from '../common/pipes/object-id.pipe.js';
 import { EventService } from './event.service.js';
 import { EventDocument } from './event.schema.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ReturnMessage } from '../utils/interfaces/ReturnMessage.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { FindEventQueryDto } from './dto/find-event-query.dto.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import type { AuthenticatedRequest } from '../utils/types/AuthenticatedRequest.js';
+
+@UseGuards(JwtAuthGuard)
 @Controller('events')
 export class EventController {
   constructor(private readonly eventService: EventService) {}
@@ -35,7 +40,7 @@ export class EventController {
 
   @Get(':id')
   async getEvent(
-    @Param('id', ObjectIdPipe) eventId: string,
+    @Param('id') eventId: string,
   ): Promise<ReturnMessage<EventDocument>> {
     const event = await this.eventService.getEvent(eventId);
 
@@ -49,8 +54,10 @@ export class EventController {
   @Post()
   async createEvent(
     @Body() data: CreateEventDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<ReturnMessage<EventDocument>> {
-    const event = await this.eventService.createEvent(data);
+    console.log(req.user);
+    const event = await this.eventService.createEvent(data, req.user.id);
 
     return {
       success: true,
@@ -61,7 +68,7 @@ export class EventController {
 
   @Patch(':id')
   async updateEvent(
-    @Param('id', ObjectIdPipe) eventId: string,
+    @Param('id') eventId: string,
     @Body() data: UpdateEventDto,
   ): Promise<ReturnMessage<EventDocument>> {
     const event = await this.eventService.updateEvent(eventId, data);
@@ -73,7 +80,7 @@ export class EventController {
     };
   }
   @Delete(':id')
-  async deleteEvent(@Param('id', ObjectIdPipe) eventId: string): Promise<ReturnMessage> {
+  async deleteEvent(@Param('id') eventId: string): Promise<ReturnMessage> {
     await this.eventService.deleteEvent(eventId);
 
     return {

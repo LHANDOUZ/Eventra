@@ -8,4 +8,5 @@ export interface ReturnMessage<T = unknown> {
     total: number;
     totalPages: number;
   };
+  token?: string;
 }
