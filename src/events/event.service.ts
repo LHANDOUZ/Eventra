@@ -55,8 +55,12 @@ export class EventService {
 
     return event;
   }
-  async createEvent(data: CreateEventDto): Promise<EventDocument> {
-    const event = await this.eventModel.create(data);
+  async createEvent(
+    data: CreateEventDto,
+    userId: string,
+  ): Promise<EventDocument> {
+    console.log(userId);
+    const event = await this.eventModel.create({ ...data, user: userId });
     return event;
   }
   async updateEvent(

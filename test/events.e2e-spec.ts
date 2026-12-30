@@ -1,11 +1,16 @@
 import { jest } from '@jest/globals';
 import { Test } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  ExecutionContext,
+  INestApplication,
+  ValidationPipe,
+} from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import request from 'supertest';
 import { Event } from '../src/events/event.schema.js';
 import { EventController } from '../src/events/event.controller.js';
 import { EventService } from '../src/events/event.service.js';
+import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard.js';
 
 describe('Events HTTP', () => {
   let app: INestApplication;
@@ -28,7 +33,18 @@ describe('Events HTTP', () => {
         EventService,
         { provide: getModelToken(Event.name), useValue: model },
       ],
-    }).compile();
+    })
+      .overrideGuard(JwtAuthGuard)
+      .useValue({
+        canActivate(context: ExecutionContext) {
+          context.switchToHttp().getRequest().user = {
+            id: '507f1f77bcf86cd799439013',
+            email: 'test@example.com',
+          };
+          return true;
+        },
+      })
+      .compile();
     app = module.createNestApplication();
     app.useGlobalPipes(
       new ValidationPipe({

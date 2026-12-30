@@ -26,6 +26,9 @@ export class Reservation {
 
   @Prop()
   cancelledAt?: Date;
+
+  @Prop({ required: true })
+  user: string;
 }
 
 export type ReservationDocument = HydratedDocument<Reservation>;

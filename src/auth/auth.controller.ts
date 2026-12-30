@@ -12,7 +12,7 @@ export class AuthController {
   @Post('register')
   async register(
     @Body() data: RegisterUserDto,
-  ): Promise<ReturnMessage<Omit<User,'passwordHash'>>> {
+  ): Promise<ReturnMessage<Omit<User, 'passwordHash'>>> {
     const { user, token } = await this.authService.registerUser(data);
     return {
       success: true,
@@ -25,9 +25,7 @@ export class AuthController {
   @Post('login')
   async login(
     @Body() data: LoginUserDto,
-  ): Promise<
-    ReturnMessage<Omit<User,"passwordHash">>
-  > {
+  ): Promise<ReturnMessage<Omit<User, 'passwordHash'>>> {
     const { user, token } = await this.authService.loginUser(data);
     return {
       success: true,

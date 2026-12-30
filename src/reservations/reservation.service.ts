@@ -5,13 +5,7 @@ import {
   ReservationStatus,
 } from './reservation.schema.js';
 import { InjectModel } from '@nestjs/mongoose';
-import {
-  HttpException,
-  HttpStatus,
-  Injectable,
-  Param,
-  Patch,
-} from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { CreateReservationDto } from './dto/create-reservation.dto.js';
 import { Event, EventDocument } from '../events/event.schema.js';
 
@@ -24,14 +18,20 @@ export class ReservationService {
     private readonly eventModel: Model<EventDocument>,
   ) {}
 
-  async getReservations(): Promise<ReservationDocument[]> {
-    const reservations = await this.reservationModel.find();
+  async getReservations(userId: string): Promise<ReservationDocument[]> {
+    const reservations = await this.reservationModel.find({ user: userId });
 
     return reservations;
   }
 
-  async getReservation(reservationId: string): Promise<ReservationDocument> {
-    const reservation = await this.reservationModel.findById(reservationId);
+  async getReservation(
+    reservationId: string,
+    userId: string,
+  ): Promise<ReservationDocument> {
+    const reservation = await this.reservationModel.findOne({
+      _id: reservationId,
+      user: userId,
+    });
 
     if (!reservation) {
       throw new HttpException('Reservation not found', HttpStatus.NOT_FOUND);
@@ -42,6 +42,7 @@ export class ReservationService {
 
   async createReservation(
     data: CreateReservationDto,
+    userId: string,
   ): Promise<ReservationDocument> {
     const event = await this.eventModel.findById(data.event);
 
@@ -66,7 +67,7 @@ export class ReservationService {
 
     const session = await this.eventModel.db.startSession();
 
-    let reservation = null;
+    let reservation: ReservationDocument;
 
     try {
       session.startTransaction();
@@ -92,11 +93,16 @@ export class ReservationService {
         throw new Error('Insufficient stock');
       }
 
-      [reservation] = await this.reservationModel.create([data], { session });
+      [reservation] = await this.reservationModel.create(
+        [{ ...data, user: userId }],
+        { session },
+      );
 
       await session.commitTransaction();
-    } catch {
+    } catch (error) {
       await session.abortTransaction();
+
+      console.log(error);
 
       throw new HttpException('Transaction failed', HttpStatus.CONFLICT);
     } finally {
@@ -106,14 +112,24 @@ export class ReservationService {
     return reservation;
   }
 
-  @Patch(':id')
   async cancelReservation(
-    @Param() reservationId: string,
+    reservationId: string,
+    userId: string,
   ): Promise<ReservationDocument> {
-    const reservation = await this.reservationModel.findById(reservationId);
+    const reservation = await this.reservationModel.findOne({
+      _id: reservationId,
+      user: userId,
+    });
 
     if (!reservation) {
       throw new HttpException('Reservation not found', HttpStatus.NOT_FOUND);
+    }
+
+    if (reservation.status === ReservationStatus.CANCELLED) {
+      throw new HttpException(
+        'Reservation is already cancelled',
+        HttpStatus.CONFLICT,
+      );
     }
 
     const event = await this.eventModel.findById(reservation.event);
@@ -150,14 +166,15 @@ export class ReservationService {
         },
         {
           $inc: {
-            'ticketCategories.$.availableStock': +reservation.quantity,
+            'ticketCategories.$.availableStock': reservation.quantity,
           },
         },
+        { session },
       );
 
       reservation.status = ReservationStatus.CANCELLED;
 
-      await reservation.save();
+      await reservation.save({ session });
 
       await session.commitTransaction();
     } catch {
