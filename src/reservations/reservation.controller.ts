@@ -14,12 +14,15 @@ import { ReservationDocument } from './reservation.schema.js';
 import { CreateReservationDto } from './dto/create-reservation.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import type { AuthenticatedRequest } from '../utils/types/AuthenticatedRequest.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { UserRole } from '../users/user.schema.js';
 
 @UseGuards(JwtAuthGuard)
 @Controller('reservations')
 export class ReservationController {
   constructor(private readonly reservationService: ReservationService) {}
 
+  @Roles(UserRole.USER)
   @Get()
   async getReservations(
     @Req() req: AuthenticatedRequest,
@@ -35,6 +38,7 @@ export class ReservationController {
     };
   }
 
+  @Roles(UserRole.USER)
   @Get(':id')
   async getReservation(
     @Param('id') reservationId: string,
@@ -52,6 +56,7 @@ export class ReservationController {
     };
   }
 
+  @Roles(UserRole.USER)
   @Post()
   async createReservation(
     @Body() data: CreateReservationDto,
@@ -69,6 +74,7 @@ export class ReservationController {
     };
   }
 
+  @Roles(UserRole.USER)
   @Patch(':id/cancel')
   async cancelReservation(
     @Param('id') reservationId: string,

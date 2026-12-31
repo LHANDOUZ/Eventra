@@ -18,8 +18,11 @@ import { UpdateEventDto } from './dto/update-event.dto.js';
 import { FindEventQueryDto } from './dto/find-event-query.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import type { AuthenticatedRequest } from '../utils/types/AuthenticatedRequest.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { UserRole } from '../users/user.schema.js';
 
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('events')
 export class EventController {
   constructor(private readonly eventService: EventService) {}
@@ -51,6 +54,7 @@ export class EventController {
     };
   }
 
+  @Roles(UserRole.ADMIN)
   @Post()
   async createEvent(
     @Body() data: CreateEventDto,
@@ -66,6 +70,7 @@ export class EventController {
     };
   }
 
+  @Roles(UserRole.ADMIN)
   @Patch(':id')
   async updateEvent(
     @Param('id') eventId: string,
@@ -79,6 +84,8 @@ export class EventController {
       data: event,
     };
   }
+
+  @Roles(UserRole.ADMIN)
   @Delete(':id')
   async deleteEvent(@Param('id') eventId: string): Promise<ReturnMessage> {
     await this.eventService.deleteEvent(eventId);
